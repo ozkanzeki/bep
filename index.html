@@ -108,8 +108,8 @@ dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
 <div class="row"><input type="file" id="fPdf" accept="application/pdf"><span id="pdfSt"></span></div><textarea id="fSch" style="margin-top:8px;min-height:150px"></textarea></div>
 <div class="full"><label>Birden çok bilgisayardan canlı güncelleme (Firebase)<small>Realtime Database adresi. Boş bırakırsanız ayarlar yalnızca bu bilgisayarda kalır.</small></label><input type="text" id="fFb" placeholder="https://proje-adi-default-rtdb.firebaseio.com"></div>
 <div class="full"><label>Alt bar duyuruları<small>Her satır bir duyuru. Sırayla ve kesintisiz kayar.</small></label><textarea id="fAnn"></textarea></div>
-    <div class="full"><label>Orta alan: oynatma listesi<small>Canva için Paylaş → Daha fazla → Yerleştir (Embed) bölümünden aldığınız linki ya da iframe kodunu yapıştırın. Resim, video ve PDF dosyaları da yükleyebilirsiniz.</small></label>
-      <div class="row"><input type="text" id="fUrl" placeholder="https://www.canva.com/design/.../view"><input type="number" id="fUrlSec" value="60" min="3" style="width:90px"><span>sn</span><button class="btn" id="addUrl">Linki ekle</button></div>
+    <div class="full"><label>Orta alan: oynatma listesi<small>Canva için Paylaş → Daha fazla → Yerleştir (Embed) bölümünden aldığınız linki ya da iframe kodunu yapıştırın. Video (.mp4) veya resim adresi de eklenebilir: GitHub'a yüklediğiniz dosyanın adını (ör. yayin.mp4) yazmanız yeterli. Bu şekilde tüm bilgisayarlara yansır.</small></label>
+      <div class="row"><input type="text" id="fUrl" placeholder="https://www.canva.com/design/.../view"><input type="number" id="fUrlSec" value="60" min="3" style="width:90px"><span>sn</span><label style="white-space:nowrap;font-weight:400;font-size:13px;margin:0"><input type="checkbox" id="fRl"> baştan yükle</label><button class="btn" id="addUrl">Linki ekle</button></div>
       <div class="row"><input type="file" id="fFiles" multiple accept="image/*,video/*,application/pdf"><span>Resim/PDF süresi:</span><input type="number" id="fFileSec" value="15" min="3" style="width:80px"><span>sn (video bitene kadar oynar)</span></div>
       <div class="ml" id="ml"></div>
     </div>
@@ -158,6 +158,8 @@ const canva=u=>{u=u.trim();const q=u.match(/src=["']([^"']+)/);if(q)u=q[1].repla
  if(!/canva\.com/.test(u))return u;const add=k=>{if(!new RegExp('[?&]'+k+'(=|&|$)').test(u))u+=(u.includes('?')?'&':'?')+(k==='embed'?'embed':k+'=1')};
  add('embed');add('autoplay');add('loop');return u};
 async function buildSlide(m){const s=document.createElement('div');s.className='slide';
+ if(m.type==='vurl'){s.innerHTML=`<video src="${esc(m.src)}" autoplay muted playsinline></video>`;return s}
+ if(m.type==='iurl'){s.innerHTML=`<img src="${esc(m.src)}">`;return s}
  if(m.type==='url'){s.innerHTML=`<iframe src="${canva(m.src)}" allow="autoplay;fullscreen" allowfullscreen></iframe>`;return s}
  const b=await idb('get',m.id);if(!b)return null;const u=URL.createObjectURL(b);s._u=u;
  if(m.type==='image')s.innerHTML=`<img src="${u}">`;
@@ -172,15 +174,16 @@ async function play(){clearTimeout(timer);const M=all();const st=$('#stage');
  st.prepend(nx);requestAnimationFrame(()=>requestAnimationFrame(()=>nx.classList.add('on')));
  const old=cur;cur=nx;if(old){old.classList.remove('on');setTimeout(()=>{old.remove();old._u&&URL.revokeObjectURL(old._u)},1100)}
  dots();const go=()=>{idx++;play()};
- if(m.type==='video'){const v=nx.querySelector('video');v.onended=go;v.onerror=go;v.play().catch(()=>{});if(M.length===1)v.loop=true}
- else if(M.length>1||m.type==='url')timer=setTimeout(M.length>1?go:()=>{},(m.sec||15)*1000)}
+ if(m.type==='video'||m.type==='vurl'){const v=nx.querySelector('video');v.onended=go;v.onerror=()=>{timer=setTimeout(go,5000)};v.play().catch(()=>{});if(M.length===1)v.loop=true}
+ else if(M.length>1)timer=setTimeout(go,(m.sec||15)*1000);
+ else if(m.type==='url'&&m.rl){const f=nx.querySelector('iframe'),lp=()=>{timer=setTimeout(()=>{f.src=f.src;lp()},(m.sec||60)*1000)};lp()}}
 /* ayar penceresi */
 const dlg=$('#dlg');
-function mlist(){$('#ml').innerHTML=all().map((m,i)=>`<div><b>${{url:'🔗',image:'🖼️',video:'🎬',pdf:'📄'}[m.type]} ${esc(m.name||m.src)}${m.id?' <small>(yalnızca bu bilgisayar)</small>':''}</b>${m.type==='video'?'':`<input type="number" min="3" value="${m.sec||15}" data-s="${i}"> sn`}<button class="btn alt" data-u="${i}">↑</button><button class="btn red" data-d="${i}">Sil</button></div>`).join('')||'<p class="none">Liste boş.</p>'}
+function mlist(){$('#ml').innerHTML=all().map((m,i)=>`<div><b>${{url:'🔗',vurl:'🎬',iurl:'🖼️',image:'🖼️',video:'🎬',pdf:'📄'}[m.type]} ${esc(m.name||m.src)}${m.rl?' ↻':''}${m.id?' <small>(yalnızca bu bilgisayar)</small>':''}</b>${/video|vurl/.test(m.type)?'':`<input type="number" min="3" value="${m.sec||15}" data-s="${i}"> sn`}<button class="btn alt" data-u="${i}">↑</button><button class="btn red" data-d="${i}">Sil</button></div>`).join('')||'<p class="none">Liste boş.</p>'}
 function openDlg(){$('#fName').value=S.school;$('#fDuty').value=S.duty.join('\n');$('#fCnt').value=S.cnt.join('\n');$('#fAnn').value=S.ann.join('\n');$('#fSch').value=S.sch.join('\n');$('#fFb').value=FB;mlist();dlg.showModal()}
 $('#gear').onclick=openDlg;$('#x').onclick=()=>dlg.close();
 $('#fLogo').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,256/Math.max(i.width,i.height));c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);S.logo=c.toDataURL('image/png');paintStatic()};i.src=r.result};r.readAsDataURL(f)};
-$('#addUrl').onclick=()=>{const u=$('#fUrl').value.trim();if(!/^https?:\/\//.test(u)&&!/<iframe/i.test(u))return alert('Geçerli bir bağlantı girin (https://...).');S.media.push({type:'url',src:canva(u),name:canva(u).replace(/^https?:\/\//,''),sec:+$('#fUrlSec').value||60});$('#fUrl').value='';mlist()};
+$('#addUrl').onclick=()=>{const u=$('#fUrl').value.trim(),V=/\.(mp4|webm|mov)(\?|#|$)/i.test(u),I=/\.(jpe?g|png|gif|webp|svg)(\?|#|$)/i.test(u);if(!V&&!I&&!/^https?:\/\//.test(u)&&!/<iframe/i.test(u))return alert('Geçerli bir bağlantı girin (https://...).');const src=V||I?u:canva(u);S.media.push({type:V?'vurl':I?'iurl':'url',src,name:src.replace(/^https?:\/\//,''),sec:+$('#fUrlSec').value||60,rl:!V&&!I&&$('#fRl').checked});$('#fUrl').value='';mlist()};
 $('#fFiles').onchange=async e=>{for(const f of e.target.files){const t=f.type.startsWith('image')?'image':f.type.startsWith('video')?'video':f.type==='application/pdf'?'pdf':null;if(!t)continue;const id='f'+Date.now()+Math.random().toString(36).slice(2,6);await idb('put',id,f);S.files.push({id,type:t,name:f.name,sec:+$('#fFileSec').value||15})}e.target.value='';mlist()};
 $('#ml').onclick=async e=>{const d=e.target.dataset;if(d.d!==undefined){const m=all()[+d.d],a=m.id?S.files:S.media;a.splice(a.indexOf(m),1);m.id&&await idb('del',m.id)}else if(d.u!==undefined){const m=all()[+d.u],a=m.id?S.files:S.media,j=a.indexOf(m);if(j>0)[a[j-1],a[j]]=[a[j],a[j-1]]}mlist()};
 $('#ml').onchange=e=>{const i=e.target.dataset.s;if(i!==undefined)all()[i].sec=Math.max(3,+e.target.value||15)};
