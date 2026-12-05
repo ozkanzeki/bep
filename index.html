@@ -122,7 +122,7 @@ const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 const DEF={school:'Atatürk Anadolu Lisesi',logo:'',duty:['Ayşe Kaya | Bahçe','Mehmet Demir | A Blok Zemin','Elif Yıldız | Kantin'],
 cnt:['Karne Günü | 2027-06-18 14:00','Yarıyıl Tatili | 2027-01-18 00:00'],
 sch:[],files:[],ann:['Hoş geldiniz! Bu ekran yönetici panelinden güncellenir.','Duyurularınızı ayarlar bölümünden (A tuşu) ekleyin.','Bugün sınıf içi etkinlikler 4. ders başlayacaktır.'],media:[]};
-const FB_DEFAULT='';/* Firebase Realtime Database adresinizi buraya yazabilirsiniz */
+const FB_DEFAULT='https://okultv-default-rtdb.europe-west1.firebasedatabase.app';/* Firebase Realtime Database adresinizi buraya yazabilirsiniz */
 const NODE='okultv';
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('oktv')||'{}'))}catch(e){S={...DEF}}
 S.files=S.files||[];S.media=S.media||[];S.sch=S.sch||[];
